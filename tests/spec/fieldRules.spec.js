@@ -242,6 +242,69 @@ describe('FieldRules.ts', () => {
 
     });
   });
+
+  describe('Target field lookup (visibility)', () => {
+
+    // Real-life HTML of the BSI Website design
+    const bsiWebsiteHtml = `
+      <div x-data="formField" class="bsi-element-form-field-REEhtN mb-4 bsi-form-element bsi-form-field-element bsi-form-flex-label required">
+        <div class="bsi-form-input-element bsi-label-floating-element mb-3">
+          <label for="email" class="form-label">E-Mail*</label>
+          <input x-init="initFormFieldInput" x-on:change="validateInput" type="email" class="form-control bsi-form-field-input" id="email" value="" name="email" required=""/>
+          <div class="form-text"></div>
+          <div x-init="initRequiredError" class="invalid-feedback"><label>Bitte füllen Sie dieses Feld aus.</label></div>
+          <div x-init="initInvalidError" class="format-invalid-feedback" hidden="true" aria-hidden="true"><label class="errormessage-invalid">Der Wert ist ungültig.</label></div>
+        </div>
+      </div>`;
+
+    // Real-life HTML of the Flyweight design
+    const flyweightHtml = `
+      <div>
+        <div id="parent">
+          <label for="feld">Feld</label>
+          <input type="text" class="text-field cc-contact-field w-input" name="feld" id="feld" value="">
+        </div>
+      </div>`;
+
+    let fieldRules;
+
+    beforeEach(() => {
+      fieldRules = new FieldRules();
+      document.body.replaceChildren();
+    });
+
+    it('finds field and parent in BSI Website design', () => {
+      const form = setupForm(bsiWebsiteHtml);
+      const target = form.querySelector('#email');
+      expect(fieldRules.findTargetField(null, target)).toBe(target);
+      expect(fieldRules.findTargetFieldParent(null, target)).toBe(form.querySelector('.bsi-form-input-element'));
+    });
+
+    it('finds field and parent in Flyweight design', () => {
+      const form = setupForm(flyweightHtml);
+      const target = form.querySelector('#feld');
+      expect(fieldRules.findTargetField(null, target)).toBe(target);
+      expect(fieldRules.findTargetFieldParent(null, target)).toBe(form.querySelector('#parent'));
+    });
+
+    it('uses overridden lookup functions', () => {
+      class CustomFieldRules extends window.bsiCxWebFrontend.FieldRules {
+        findTargetField(source, target) {
+          return null;
+        }
+
+        findTargetFieldParent(source, target) {
+          return target.closest('.bsi-form-field-element');
+        }
+      }
+
+      const form = setupForm(bsiWebsiteHtml);
+      const target = form.querySelector('#email');
+      const customFieldRules = new CustomFieldRules();
+      expect(customFieldRules.findTargetField(null, target)).toBeNull();
+      expect(customFieldRules.findTargetFieldParent(null, target)).toBe(form.querySelector('.bsi-form-field-element'));
+    });
+  });
 });
 
 function escapeJsonForHtmlAttribute(json) {
