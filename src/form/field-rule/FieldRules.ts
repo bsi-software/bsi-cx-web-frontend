@@ -12,9 +12,6 @@ export class FieldRules {
   attachedListeners: WeakSet<Element> = new WeakSet();
   debounceTimers: WeakMap<HTMLFormElement, number> = new WeakMap();
 
-  constructor() {
-  }
-
   /**
    * Public function to be called to initialize the field rules framework on all forms in the document.
    *
@@ -101,6 +98,27 @@ export class FieldRules {
     return new ExprEval(expression).matches(source);
   }
 
+  /**
+   * Returns the target field from the DOM. The default implementation returns the given <code>target</code>.
+   * Override this method, if you must target a different DOM element in your BSI CX design.
+   *
+   * @return the form field used as target for a visibility change
+   */
+  protected findTargetField(source: HTMLElement, target: HTMLElement) {
+    return target;
+  }
+
+  /**
+   * Returns the target field parent from the DOM. The default implementation returns the first DIV which
+   * contains the input (= target) and its label. Override this method, if you must target a different DOM element
+   * in your BSI CX design.
+   *
+   * @return the form field parent used as target for a visibility change
+   */
+  protected findTargetFieldParent(source: HTMLElement, target: HTMLElement) {
+    return target.closest(`*:has(label[for="${target.id}"])`) as HTMLElement;
+  }
+
   protected applyRules(form: HTMLFormElement) {
     const formId = form.id;
     if (!formId) return;
@@ -183,11 +201,15 @@ export class FieldRules {
   ruleDispatcher = {
     visible: (source: HTMLElement, target: HTMLElement, value: string) => {
       let display = this.booleanToDisplayValue(this.expressionEval(source, value));
-      target.style.display = display;
-      // search for first div which includes the label and the input (target)
-      const labelParent = target.closest(`*:has(label[for="${target.id}"])`) as HTMLElement;
-      if (labelParent) {
-        labelParent.style.display = display;
+      // Set field visibility
+      let targetField = this.findTargetField(source, target);
+      if (targetField) {
+        targetField.style.display = display;
+      }
+      // Set field parent visibility
+      let targetFieldParent = this.findTargetFieldParent(source, target);
+      if (targetFieldParent) {
+        targetFieldParent.style.display = display;
       }
     },
     required: (source: HTMLElement, target: HTMLElement, value: string) => {
