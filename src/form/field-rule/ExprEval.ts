@@ -1,4 +1,4 @@
-import {Parser} from 'expr-eval';
+import {Parser} from 'expr-eval-fork';
 
 /**
  * Wrapper around the external 'expr-eval' library.
